@@ -1,0 +1,9 @@
+# Virtual environment
+venv/
+env/
+ENV/
+.venv/
+__pycache__
+# Папка test
+test/
+tests/
