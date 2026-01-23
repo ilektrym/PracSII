@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Processor</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ Image Processor</h1>
+        </div>
+        
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">⬆️</div>
+                <div class="upload-text">
+                    <h3>Перетащите изображение сюда</h3>
+                    <p>Поддерживаются форматы: JPG, PNG, GIF, BMP, WEBP</p>
+                    <button class="browse-btn" id="browseBtn">Выбрать изображение</button>
+                    <input type="file" id="fileInput" class="file-input" accept="image/*">
+                </div>
+            </div>
+            
+            <div class="selected-file" id="selectedFile">
+                <div class="file-info-grid" id="fileInfoGrid">
+                    <!-- Информация о файле будет здесь -->
+                </div>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Идет обработка изображения...</p>
+            </div>
+        </div>
+        
+        <div class="results-section" id="resultsSection">
+            <div class="results-header">
+                <h2>📊 Результаты обработки</h2>
+            </div>
+                <div class="image-container">
+                    <div class="image-preview" id="processedPreview">
+                        <div class="no-image">Обработанное изображение появится здесь</div>
+                    </div>
+                    <div class="image-info" id="processedInfo">
+                        <div class="info-grid" id="processedInfoGrid">
+                            <!-- Информация о результате будет здесь -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <div class="result-box" id="resultBox"></div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
