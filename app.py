@@ -46,7 +46,6 @@ except Exception as e:
 # Инициализация трекера
 tracker = sv.ByteTrack(lost_track_buffer=50)
 
-# Функция для сохранения истории
 def save_to_history(request_type: str, data: Dict[str, Any]):
     """Сохраняет запрос в историю"""
     try:
@@ -80,6 +79,16 @@ def save_to_history(request_type: str, data: Dict[str, Any]):
     except Exception as e:
         print(f"Ошибка сохранения истории: {e}")
 
+def format_file_size(bytes):
+    """Форматирует размер файла в читаемый вид"""
+    if bytes == 0:
+        return "0 Bytes"
+    units = ['Bytes', 'KB', 'MB', 'GB']
+    i = 0
+    while bytes >= 1024 and i < len(units) - 1:
+        bytes /= 1024
+        i += 1
+    return f"{bytes:.2f} {units[i]}"
 
 def process_image(image_bytes: bytes) -> tuple[bytes, dict]:
     """
@@ -137,6 +146,112 @@ async def get_history(limit: int = 100):
         return []
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Ошибка чтения истории: {str(e)}")
+
+@app.get("/api/statistics")
+async def get_statistics():
+    """Возвращает статистику обработки файлов"""
+    try:
+        if not os.path.exists(HISTORY_FILE):
+            return {
+                "total_requests": 0,
+                "image_requests": 0,
+                "video_requests": 0,
+                "total_sheep_count": 0,
+                "avg_processing_time": 0,
+                "recent_activity": []
+            }
+        
+        with open(HISTORY_FILE, 'r', encoding='utf-8') as f:
+            history = json.load(f)
+        
+        # Основная статистика
+        total_requests = len(history)
+        image_requests = sum(1 for item in history if item["type"] == "image_processing")
+        video_requests = sum(1 for item in history if item["type"] == "video_processing")
+        
+        # Подсчет общего количества овец
+        total_sheep_count = 0
+        total_processing_time = 0
+        valid_requests = 0
+        
+        for item in history:
+            data = item.get("data", {})
+            if item["type"] == "image_processing":
+                sheep_count = data.get("count_sheep", 0)
+                if isinstance(sheep_count, (int, float)):
+                    total_sheep_count += int(sheep_count)
+            elif item["type"] == "video_processing":
+                sheep_count = data.get("max_sheep_count", 0)
+                if isinstance(sheep_count, (int, float)):
+                    total_sheep_count += int(sheep_count)
+            
+            # Суммируем время обработки
+            processing_time = data.get("processing_time", 0)
+            if isinstance(processing_time, (int, float)):
+                total_processing_time += float(processing_time)
+                valid_requests += 1
+        
+        # Среднее время обработки
+        avg_processing_time = total_processing_time / max(valid_requests, 1)
+        
+        # Последние 10 записей для активности
+        recent_activity = []
+        for item in history[-10:]:
+            recent_activity.append({
+                "id": item.get("id", ""),
+                "timestamp": item.get("timestamp", ""),
+                "type": item.get("type", ""),
+                "filename": item.get("data", {}).get("filename", ""),
+                "sheep_count": item.get("data", {}).get("count_sheep", item.get("data", {}).get("max_sheep_count", 0)),
+                "processing_time": item.get("data", {}).get("processing_time", 0)
+            })
+        
+        # Статистика по дням
+        daily_stats = {}
+        for item in history:
+            timestamp = item.get("timestamp", "")
+            if timestamp:
+                date = timestamp.split("T")[0]  # Получаем дату YYYY-MM-DD
+                if date not in daily_stats:
+                    daily_stats[date] = {"images": 0, "videos": 0, "total_sheep": 0}
+                
+                if item["type"] == "image_processing":
+                    daily_stats[date]["images"] += 1
+                    daily_stats[date]["total_sheep"] += int(item.get("data", {}).get("count_sheep", 0))
+                elif item["type"] == "video_processing":
+                    daily_stats[date]["videos"] += 1
+                    daily_stats[date]["total_sheep"] += int(item.get("data", {}).get("max_sheep_count", 0))
+        
+        # Форматируем статистику по дням
+        formatted_daily_stats = [
+            {
+                "date": date,
+                "images": stats["images"],
+                "videos": stats["videos"],
+                "total_sheep": stats["total_sheep"],
+                "total_requests": stats["images"] + stats["videos"]
+            }
+            for date, stats in sorted(daily_stats.items(), reverse=True)[:30]  # Последние 30 дней
+        ]
+        
+        # Размер файлов
+        total_file_size = sum(item.get("data", {}).get("file_size", 0) for item in history)
+        
+        return {
+            "total_requests": total_requests,
+            "image_requests": image_requests,
+            "video_requests": video_requests,
+            "total_sheep_count": total_sheep_count,
+            "avg_processing_time": round(avg_processing_time, 2),
+            "total_file_size": total_file_size,
+            "total_file_size_formatted": format_file_size(total_file_size),
+            "daily_statistics": formatted_daily_stats,
+            "recent_activity": recent_activity,
+            "generated_at": datetime.now().isoformat()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Ошибка получения статистики: {str(e)}")
 
 @app.post("/api/process")
 async def process_image_endpoint(file: UploadFile = File(...)):

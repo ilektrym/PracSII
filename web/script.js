@@ -12,7 +12,12 @@ const state = {
         totalFrames: 0
     },
     currentVideo: null,
-    currentImage: null
+    currentImage: null,
+    statsData: [],
+    statsFilter: {
+        type: 'all',
+        limit: 25
+    }
 };
 
 // Элементы DOM
@@ -40,6 +45,12 @@ const playBtn = document.getElementById('playBtn');
 const pauseBtn = document.getElementById('pauseBtn');
 const stopBtn = document.getElementById('stopBtn');
 
+const statsTab = document.getElementById('statsTab');
+const statsLoading = document.getElementById('statsLoading');
+const statsSummary = document.getElementById('statsSummary');
+const statsEmpty = document.getElementById('statsEmpty');
+const refreshStatsBtn = document.getElementById('refreshStatsBtn');
+
 const resultBox = document.getElementById('resultBox');
 
 // Инициализация
@@ -47,6 +58,7 @@ async function init() {
     await checkBackendHealth();
     setupEventListeners();
     setupVideoControls();
+    setupStatsFilters();
 }
 
 // Проверка доступности бэкенда
@@ -85,8 +97,13 @@ function setupTabs() {
             
             document.getElementById(`${tabId}Tab`).classList.add('active');
             
-            // Скрываем результаты
-            resetResults();
+            // Если выбрана вкладка статистики, загружаем данные
+            if (tabId === 'stats') {
+                loadStatistics();
+            } else {
+                // Скрываем результаты для других вкладок
+                resetResults();
+            }
         });
     });
 }
@@ -391,6 +408,136 @@ function setupVideoControls() {
                 state.currentVideo.currentTime = 0;
             }
         }
+    });
+}
+
+async function loadStatistics() {
+    try {
+        // Показываем индикатор загрузки
+        statsLoading.classList.add('show');
+        statsEmpty.style.display = 'none';
+        statsSummary.style.display = 'none';
+        
+        // Загружаем статистику с бэкенда
+        const response = await fetch(`${API_URL}/api/statistics`);
+        
+        if (response.ok) {
+            const statsData = await response.json();
+            renderStatistics(statsData);
+        } else {
+            showError('Не удалось загрузить статистику');
+            statsEmpty.style.display = 'block';
+        }
+    } catch (error) {
+        console.error('Ошибка загрузки статистики:', error);
+        showError('Ошибка сети при загрузке статистики');
+        statsEmpty.style.display = 'block';
+    } finally {
+        statsLoading.classList.remove('show');
+    }
+}
+
+// Функция рендеринга статистики
+function renderStatistics(statsData) {
+    // Обновляем сводную информацию
+    document.getElementById('totalRequests').textContent = statsData.total_requests || 0;
+    document.getElementById('imageRequests').textContent = statsData.image_requests || 0;
+    document.getElementById('videoRequests').textContent = statsData.video_requests || 0;
+    document.getElementById('totalSheep').textContent = statsData.total_sheep_count || 0;
+    document.getElementById('avgTime').textContent = `${statsData.avg_processing_time || 0}с`;
+    document.getElementById('totalSize').textContent = statsData.total_file_size_formatted || '0 Bytes';
+    document.getElementById('lastUpdateTime').textContent = new Date(statsData.generated_at || new Date()).toLocaleString('ru-RU');
+    
+    // Показываем сводную информацию
+    statsSummary.style.display = 'grid';
+    
+    // Обрабатываем последнюю активность
+    const recentActivityBody = document.getElementById('recentActivityBody');
+    recentActivityBody.innerHTML = '';
+    
+    if (statsData.recent_activity && statsData.recent_activity.length > 0) {
+        statsData.recent_activity.forEach(activity => {
+            const row = document.createElement('tr');
+            
+            const time = new Date(activity.timestamp).toLocaleTimeString('ru-RU');
+            const typeText = activity.type === 'image_processing' ? 'Изображение' : 'Видео';
+            const typeClass = activity.type === 'image_processing' ? 'type-image' : 'type-video';
+            const filename = activity.filename || 'Без имени';
+            const shortFilename = filename.length > 20 ? filename.substring(0, 20) + '...' : filename;
+            const sheepCount = activity.sheep_count || 0;
+            const processingTime = `${parseFloat(activity.processing_time || 0).toFixed(2)}с`;
+            
+            row.innerHTML = `
+                <td class="time-info">${time}</td>
+                <td><span class="type-badge ${typeClass}">${typeText}</span></td>
+                <td class="file-info" title="${filename}">${shortFilename}</td>
+                <td class="sheep-count">${sheepCount}</td>
+                <td class="time-info">${processingTime}</td>
+            `;
+            
+            recentActivityBody.appendChild(row);
+        });
+    } else {
+        recentActivityBody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">Нет данных</td></tr>';
+    }
+    
+    // Обрабатываем статистику по дням
+    const dailyStatsBody = document.getElementById('dailyStatsBody');
+    dailyStatsBody.innerHTML = '';
+    
+    if (statsData.daily_statistics && statsData.daily_statistics.length > 0) {
+        statsData.daily_statistics.forEach(day => {
+            const row = document.createElement('tr');
+            
+            // Форматируем дату
+            const date = new Date(day.date);
+            const formattedDate = date.toLocaleDateString('ru-RU', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            
+            row.innerHTML = `
+                <td>${formattedDate}</td>
+                <td>${day.total_requests || 0}</td>
+                <td>${day.images || 0}</td>
+                <td>${day.videos || 0}</td>
+                <td class="sheep-count">${day.total_sheep || 0}</td>
+            `;
+            
+            dailyStatsBody.appendChild(row);
+        });
+    } else {
+        dailyStatsBody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">Нет данных</td></tr>';
+    }
+    
+    // Скрываем сообщение о пустой статистике
+    statsEmpty.style.display = 'none';
+}
+
+// Обновление сводной информации
+function updateStatsSummary(filteredData) {
+    const totalRecords = state.statsData.length;
+    const imageRecords = state.statsData.filter(item => item.type === 'image_processing').length;
+    const videoRecords = state.statsData.filter(item => item.type === 'video_processing').length;
+    
+    // Определяем время последнего обновления
+    let lastUpdate = '-';
+    if (state.statsData.length > 0) {
+        const lastRecord = state.statsData[state.statsData.length - 1];
+        lastUpdate = new Date(lastRecord.timestamp).toLocaleTimeString('ru-RU');
+    }
+    
+    totalRecordsElement.textContent = totalRecords;
+    imageRecordsElement.textContent = imageRecords;
+    videoRecordsElement.textContent = videoRecords;
+    lastUpdateElement.textContent = lastUpdate;
+}
+
+// Настройка фильтров статистики
+function setupStatsFilters() {
+    refreshStatsBtn.addEventListener('click', () => {
+        loadStatistics();
     });
 }
 

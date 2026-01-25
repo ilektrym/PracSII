@@ -17,6 +17,7 @@
         <div class="tabs">
             <button class="tab-btn active" data-tab="image">📷 Изображения</button>
             <button class="tab-btn" data-tab="video">🎥 Видео</button>
+            <button class="tab-btn" data-tab="stats">📊 Статистика</button>
         </div>
         
         <!-- Вкладка для изображений -->
@@ -92,6 +93,96 @@
                             <button class="control-btn" id="stopBtn">⏹️</button>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладка для статистики -->
+        <div class="tab-content" id="statsTab">
+            <div class="stats-section">
+                <div class="stats-header">
+                    <h2>📊 Статистика обработки</h2>
+                    <button class="refresh-btn" id="refreshStatsBtn">🔄 Обновить</button>
+                </div>
+                
+                <div class="loading" id="statsLoading">
+                    <div class="spinner"></div>
+                    <p>Загрузка статистики...</p>
+                </div>
+                
+                <div class="stats-summary" id="statsSummary" style="display: none;">
+                    <div class="summary-item">
+                        <span class="summary-label">Всего запросов</span>
+                        <span class="summary-value" id="totalRequests">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Изображений</span>
+                        <span class="summary-value" id="imageRequests">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Видео</span>
+                        <span class="summary-value" id="videoRequests">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Всего овец</span>
+                        <span class="summary-value" id="totalSheep">0</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Ср. время</span>
+                        <span class="summary-value" id="avgTime">0с</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Общий размер</span>
+                        <span class="summary-value" id="totalSize">0</span>
+                    </div>
+                </div>
+                
+                <div class="stats-tables">
+                    <!-- Последняя активность -->
+                    <div class="stats-table-container">
+                        <h3>Последняя активность</h3>
+                        <table class="stats-table" id="recentActivityTable">
+                            <thead>
+                                <tr>
+                                    <th>Время</th>
+                                    <th>Тип</th>
+                                    <th>Файл</th>
+                                    <th>Овец</th>
+                                    <th>Время</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentActivityBody">
+                                <!-- Данные будут загружены через JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Статистика по дням -->
+                    <div class="stats-table-container">
+                        <h3>Статистика по дням</h3>
+                        <table class="stats-table" id="dailyStatsTable">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Запросы</th>
+                                    <th>Изображения</th>
+                                    <th>Видео</th>
+                                    <th>Овец</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dailyStatsBody">
+                                <!-- Данные будут загружены через JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="stats-empty" id="statsEmpty">
+                    <p>Нет данных для отображения</p>
+                </div>
+                
+                <div class="stats-info">
+                    <p>Статистика обновлена: <span id="lastUpdateTime">-</span></p>
                 </div>
             </div>
         </div>
