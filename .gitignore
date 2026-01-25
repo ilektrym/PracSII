@@ -4,6 +4,13 @@ env/
 ENV/
 .venv/
 __pycache__
+
 # Папка test
 test/
 tests/
+processed_frames/
+
+# checkpoints
+main.ipynb
+history.json
+output_video.mp4

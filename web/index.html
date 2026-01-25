@@ -3,58 +3,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image Processor</title>
+    <title>Sheep Counter</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h1>🖼️ Image Processor</h1>
+            <h1>🐑 Sheep Counter</h1>
+            <p>Подсчет овец на изображениях и видео</p>
         </div>
         
-        <div class="upload-section">
-            <div class="upload-area" id="uploadArea">
-                <div class="upload-icon">⬆️</div>
-                <div class="upload-text">
-                    <h3>Перетащите изображение сюда</h3>
-                    <p>Поддерживаются форматы: JPG, PNG, GIF, BMP, WEBP</p>
-                    <button class="browse-btn" id="browseBtn">Выбрать изображение</button>
-                    <input type="file" id="fileInput" class="file-input" accept="image/*">
-                </div>
-            </div>
-            
-            <div class="selected-file" id="selectedFile">
-                <div class="file-info-grid" id="fileInfoGrid">
-                    <!-- Информация о файле будет здесь -->
-                </div>
-            </div>
-            
-            <div class="loading" id="loading">
-                <div class="spinner"></div>
-                <p>Идет обработка изображения...</p>
-            </div>
+        <!-- Вкладки -->
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="image">📷 Изображения</button>
+            <button class="tab-btn" data-tab="video">🎥 Видео</button>
         </div>
         
-        <div class="results-section" id="resultsSection">
-            <div class="results-header">
-                <h2>📊 Результаты обработки</h2>
-            </div>
-                <div class="image-container">
-                    <div class="image-preview" id="processedPreview">
-                        <div class="no-image">Обработанное изображение появится здесь</div>
+        <!-- Вкладка для изображений -->
+        <div class="tab-content active" id="imageTab">
+            <div class="upload-section">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">⬆️</div>
+                    <div class="upload-text">
+                        <h3>Перетащите изображение сюда</h3>
+                        <p>Или нажмите для выбора файла</p>
+                        <input type="file" id="fileInput" class="file-input" accept="image/*">
                     </div>
-                    <div class="image-info" id="processedInfo">
-                        <div class="info-grid" id="processedInfoGrid">
-                            <!-- Информация о результате будет здесь -->
+                </div>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Идет обработка изображения...</p>
+                </div>
+            </div>
+            
+            <div class="results-section" id="resultsSection">
+                <div class="results-header">
+                    <h2>📊 Результаты обработки</h2>
+                </div>
+                <div class="content-container">
+                    <div class="content-preview" id="processedPreview">
+                        <div class="no-content">Обработанное изображение появится здесь</div>
+                    </div>
+                    <div class="results-info" id="resultsInfo">
+                        <div class="result-item">
+                            <div class="result-label">Обнаружено овец:</div>
+                            <div class="result-value" id="sheepCount">0</div>
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
+        
+        <!-- Вкладка для видео -->
+        <div class="tab-content" id="videoTab">
+            <div class="upload-section">
+                <div class="upload-area" id="videoUploadArea">
+                    <div class="upload-icon">⬆️</div>
+                    <div class="upload-text">
+                        <h3>Перетащите видео сюда</h3>
+                        <p>Или нажмите для выбора файла</p>
+                        <input type="file" id="videoFileInput" class="file-input" accept="video/*">
+                    </div>
+                </div>
+                
+                <div class="loading" id="videoLoading">
+                    <div class="spinner"></div>
+                    <p>Идет обработка видео...</p>
+                </div>
+            </div>
             
+            <div class="results-section" id="videoResultsSection">
+                <div class="results-header">
+                    <h2>📊 Результаты обработки</h2>
+                </div>
+                <div class="content-container">
+                    <div class="content-preview" id="videoPreview">
+                        <div class="no-content">Обработанное видео появится здесь</div>
+                    </div>
+                    <div class="results-info" id="videoResultsInfo">
+                        <div class="result-item">
+                            <div class="result-label">Обнаружено овец:</div>
+                            <div class="result-value" id="videoSheepCount">0</div>
+                        </div>
+                        <div class="video-controls">
+                            <button class="control-btn" id="playBtn">▶️</button>
+                            <button class="control-btn" id="pauseBtn">⏸️</button>
+                            <button class="control-btn" id="stopBtn">⏹️</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
         
         <div class="result-box" id="resultBox"></div>
-
     </div>
 
     <script src="script.js"></script>
